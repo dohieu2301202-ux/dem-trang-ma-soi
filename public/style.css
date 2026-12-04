@@ -186,6 +186,18 @@ body.shake #game { animation: shake .5s; }
 #players.many .pname { font-size: .82rem; }
 #players.many .ptag { font-size: .7rem; }
 
+/* ---------- Cảnh 3D ---------- */
+#viewSwitch { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+.vbtn { border: 2px solid var(--line); background: var(--panel); color: #fff; font-family: inherit; font-weight: 700; padding: 5px 12px; border-radius: 12px; cursor: pointer; font-size: .9rem; }
+.vbtn.active { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 12px rgba(255,211,107,.35); }
+.vbtn:disabled { opacity: .4; cursor: not-allowed; }
+#stage3d { flex: 1; min-height: 260px; position: relative; border-radius: 18px; overflow: hidden; border: 2px solid var(--line); box-shadow: 0 10px 40px rgba(0,0,0,.4); }
+#stage3d canvas { display: block; width: 100% !important; height: 100% !important; touch-action: none; }
+#stage3d.fpv canvas { cursor: grab; }
+.view-hint { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); background: rgba(10,8,30,.6); padding: 3px 12px; border-radius: 10px; font-size: .8rem; pointer-events: none; white-space: nowrap; z-index: 2; }
+body:not(.view-grid) #players { display: none; }
+body.view-grid #stage3d { display: none; }
+
 /* ---------- Thoại ---------- */
 .tb-right { display: flex; gap: 8px; align-items: center; }
 .mic-btn { background: #5a4f80; box-shadow: 0 4px 0 #36305a; }
@@ -209,6 +221,8 @@ body.shake #game { animation: shake .5s; }
   #chatBox { min-height: 300px; }
   .brand h1 { font-size: 2.6rem; } .brand h1 span { font-size: 3.6rem; }
   .phase-banner { font-size: 1.8rem; }
+  #stage3d { min-height: 48vh; flex: none; }
+  .view-hint { font-size: .7rem; }
   .voice-to { display: none; }
   .mic-btn, #deafBtn { padding: 6px 8px; font-size: .8rem; }
   .rule-roles { grid-template-columns: 1fr; }

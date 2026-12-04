@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Đêm Trăng Ma Sói</title>
 <link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "/vendor/three/build/three.module.min.js", "three/addons/": "/vendor/three/examples/jsm/" } }</script>
 </head>
 <body class="night">
 <div id="sky">
@@ -72,6 +73,12 @@
   </header>
 
   <main id="board">
+    <div id="viewSwitch">
+      <button class="vbtn" data-view="orbit" title="Xoay quanh đống lửa 360°">🔥 Toàn cảnh 360°</button>
+      <button class="vbtn" data-view="fpv" title="Nhìn từ chỗ ngồi của bạn">👁️ Góc nhìn thứ nhất</button>
+      <button class="vbtn" data-view="grid" title="Danh sách thẻ người chơi">▦ Dạng lưới</button>
+    </div>
+    <div id="stage3d"><div class="view-hint" id="viewHint"></div></div>
     <div id="players"></div>
     <div id="actionBar"></div>
   </main>
@@ -94,5 +101,6 @@
 <script src="sound.js"></script>
 <script src="voice.js"></script>
 <script src="client.js"></script>
+<script type="module" src="scene3d.js"></script>
 </body>
 </html>

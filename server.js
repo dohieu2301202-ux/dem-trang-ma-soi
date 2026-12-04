@@ -9,6 +9,7 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 app.use(express.static(path.join(__dirname, 'public')));
+app.use('/vendor/three', express.static(path.join(__dirname, 'node_modules/three'))); // thư viện 3D
 
 const PORT = process.env.PORT || 3000;
 const SPEED = Number(process.env.SPEED || 1); // >1 để chạy thử nhanh

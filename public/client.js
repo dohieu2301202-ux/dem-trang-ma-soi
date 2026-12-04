@@ -10,6 +10,30 @@ let myAvatar = JSON.parse(localStorage.getItem('avatar') || 'null') || randomAva
 let lastTick = -1;
 const seenCards = new Set(); // chỉ chạy hiệu ứng hiện ra cho người mới
 
+// ---------- Chế độ xem: 3D 360° / góc nhìn thứ nhất / lưới ----------
+let lastCards3d = null;
+let viewMode = localStorage.getItem('viewMode') || 'orbit';
+function applyView() {
+  const has3d = !!window.Scene3D;
+  const eff = has3d ? viewMode : 'grid'; // chưa tải xong 3D thì tạm hiện lưới
+  document.body.classList.toggle('view-grid', eff === 'grid');
+  document.querySelectorAll('.vbtn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.view === eff);
+    if (b.dataset.view !== 'grid') b.disabled = !has3d;
+  });
+  if (has3d && eff !== 'grid') Scene3D.setMode(eff);
+  const hint = { orbit: '🖱️ Kéo để xoay 360° · cuộn để phóng to · bấm vào người để chọn', fpv: '🖱️ Kéo để nhìn quanh · cuộn để phóng to · bấm vào người để chọn' }[eff] || '';
+  const el = document.getElementById('viewHint'); if (el) el.textContent = hint;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.vbtn'); if (!b || b.disabled) return;
+  viewMode = b.dataset.view; localStorage.setItem('viewMode', viewMode);
+  if (viewMode === 'fpv' && window.Scene3D && !Scene3D.hasSeat()) toast('Bạn chưa có chỗ ngồi — đang xem toàn cảnh.');
+  applyView(); SFX.play('click');
+});
+window.addEventListener('scene3d-ready', () => { if (lastCards3d) Scene3D.update(lastCards3d); applyView(); });
+setTimeout(applyView, 0);
+
 // ---------- Bầu trời ----------
 (function makeStars() {
   const box = $('#stars');
@@ -163,6 +187,7 @@ function renderPlayers() {
   const isHost = S.hostId === m?.id;
 
   $('#players').classList.toggle('many', S.players.length > 16);
+  const cards3d = [];
   $('#players').innerHTML = S.players.map((p, i) => {
     const target = canTarget(p);
     const selected = m && m.action === p.id;
@@ -174,6 +199,9 @@ function renderPlayers() {
     if (p.id in seer && !p.role) badges.push(`<span class="seer-mark">${seer[p.id] ? '🐺' : '✅'}</span>`);
     if (S.phase === 'night' && m?.role === 'doctor' && m.action === p.id) badges.push('<span class="seer-mark">🛡️</span>');
     if (S.phase === 'witch' && m?.witchVictim === p.id) badges.push('<span class="seer-mark">🩸</span>');
+    cards3d.push({ id: p.id, idx: i + 1, name: p.name, avatar: p.avatar, alive: p.alive, connected: p.connected, me: p.id === m?.id,
+      wolf: p.role === 'werewolf', roleIcon: p.role ? R(p.role).icon : '', target, selected: !!selected,
+      badges: badges.map((b) => b.replace(/<[^>]+>/g, '').trim()) });
     const roleTag = p.role ? `<div class="ptag" title="${esc(R(p.role).name)}">${R(p.role).icon} ${esc(R(p.role).name)}</div>` : '';
     const voted = S.phase === 'vote' && S.votes?.[p.id] ? `<div class="voted-for">→ ${esc(S.votes[p.id] === 'skip' ? 'bỏ qua' : (S.players.find((x) => x.id === S.votes[p.id]) || {}).name)}</div>` : '';
     const kick = isHost && S.phase === 'lobby' && p.id !== m.id ? `<button class="kick" data-kick="${p.id}" title="Mời ra">✕</button>` : '';
@@ -184,6 +212,8 @@ function renderPlayers() {
     </div>`;
   }).join('');
   S.players.forEach((p) => seenCards.add(p.id));
+  lastCards3d = { players: cards3d, phase: S.phase, myId: m?.id };
+  if (window.Scene3D) Scene3D.update(lastCards3d);
   $('#players').querySelectorAll('.pcard.targetable').forEach((el) => (el.onclick = () => act(el.dataset.id)));
   Voice.applySpeaking();
   $('#players').querySelectorAll('[data-kick]').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); socket.emit('kick', b.dataset.kick); }));

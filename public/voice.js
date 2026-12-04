@@ -163,6 +163,7 @@ const Voice = (() => {
     if ([...speaking].join() !== before) applySpeaking();
   }, 150);
   function applySpeaking() {
+    if (window.Scene3D) window.Scene3D.setSpeaking(speaking);
     document.querySelectorAll('.pcard').forEach((el) => el.classList.toggle('speaking', speaking.has(el.dataset.id)));
   }
 
