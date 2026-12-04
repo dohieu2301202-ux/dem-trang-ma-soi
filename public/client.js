@@ -312,6 +312,26 @@ function renderPlayers() {
   $('#players').querySelectorAll('[data-kick]').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); socket.emit('kick', b.dataset.kick); }));
 }
 
+// Danh sách chọn người (bỏ phiếu, sói cắn, tiên tri soi...): dễ bấm trên điện thoại hơn là chạm vào nhân vật 3D
+function pickerHTML(m) {
+  const vote = S.phase === 'vote';
+  const list = S.players.map((p, i) => ({ p, i })).filter(({ p }) => canTarget(p));
+  if (!list.length) return '';
+  const counts = {};
+  if (vote) Object.values(S.votes || {}).forEach((t) => (counts[t] = (counts[t] || 0) + 1));
+  else if (m.wolfVotes) Object.values(m.wolfVotes).forEach((t) => (counts[t] = (counts[t] || 0) + 1));
+  const mine = vote ? S.votes?.[m.id] : m.action;
+  const max = Math.max(0, ...Object.entries(counts).filter(([k]) => k !== 'skip').map(([, v]) => v));
+  const items = list.map(({ p, i }) => {
+    const c = counts[p.id] || 0;
+    const voters = vote ? Object.entries(S.votes || {}).filter(([, t]) => t === p.id).map(([v]) => (S.players.find((x) => x.id === v) || {}).name).filter(Boolean) : [];
+    return `<button class="pick ${mine === p.id ? 'on' : ''} ${c && c === max ? 'lead' : ''}" data-pick="${p.id}" title="${esc(voters.join(', '))}">
+      <span class="pick-av">${avatarSVG(p.avatar)}</span><span class="pick-name">${i + 1}. ${esc(p.name)}</span>${c ? `<span class="pick-n">${vote ? '🗳️' : '🐺'} ${c}</span>` : ''}</button>`;
+  }).join('');
+  const skip = vote ? `<button class="pick skip ${mine === 'skip' ? 'on' : ''}" id="skipVote"><span class="pick-name">🤐 Bỏ phiếu trắng</span>${counts.skip ? `<span class="pick-n">${counts.skip}</span>` : ''}</button>` : '';
+  return `<div class="picker">${items}${skip}</div>`;
+}
+
 function act(target, kind) { SFX.play('click'); socket.emit('action', { target, kind }); }
 
 function renderAction() {
@@ -360,7 +380,7 @@ function renderAction() {
       break;
     }
     case 'vote':
-      if (aliveMe) h = `<div class="hint">⚖️ Bấm vào người bạn muốn treo cổ. ${S.votes[m.id] ? `Bạn đã bầu: <b>${S.votes[m.id] === 'skip' ? 'bỏ qua' : name(S.votes[m.id])}</b>` : ''}</div><div class="row center"><button class="btn small" id="skipVote">🤐 Bỏ phiếu trắng</button></div>`;
+      if (aliveMe) h = `<div class="hint">⚖️ Bạn nghi ai là <b>Ma Sói</b>? Chọn một người để treo cổ (đổi được trước khi hết giờ). ${S.votes[m.id] ? `Bạn đã bầu: <b>${S.votes[m.id] === 'skip' ? 'bỏ qua' : name(S.votes[m.id])}</b>` : ''}</div>`;
       else h = `<div class="hint">👻 Bạn đã chết — chỉ có thể theo dõi cuộc bỏ phiếu.</div>`;
       break;
     case 'hunter':
@@ -372,7 +392,9 @@ function renderAction() {
       break;
     }
   }
+  h += pickerHTML(m);
   bar.innerHTML = h;
+  bar.querySelectorAll('[data-pick]').forEach((b) => (b.onclick = () => act(b.dataset.pick)));
   const on = (id, fn) => $(id) && ($(id).onclick = fn);
   on('#healBtn', () => { act(null, 'heal'); SFX.play('magic'); });
   on('#witchDone', () => act(null, 'done'));
