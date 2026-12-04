@@ -15,7 +15,7 @@ const SPEED = Number(process.env.SPEED || 1); // >1 để chạy thử nhanh
 // Máy chủ ICE cho thoại WebRTC. Có thể thêm TURN qua biến môi trường TURN_URL, TURN_USER, TURN_PASS
 const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
 if (process.env.TURN_URL) ICE.push({ urls: process.env.TURN_URL.split(','), username: process.env.TURN_USER, credential: process.env.TURN_PASS });
-const MAX_PLAYERS = 16;
+const MAX_PLAYERS = 25;
 const MIN_PLAYERS = 4;
 
 // ---------------- Vai trò ----------------
@@ -30,7 +30,7 @@ const ROLES = {
 };
 
 function buildRoleList(n) {
-  const wolves = n >= 13 ? 3 : n >= 8 ? 2 : 1;
+  const wolves = n >= 21 ? 5 : n >= 17 ? 4 : n >= 13 ? 3 : n >= 8 ? 2 : 1;
   const list = [];
   for (let i = 0; i < wolves; i++) list.push('werewolf');
   list.push('seer');
@@ -53,7 +53,7 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)];
 function makeCode() { let c; do { c = Math.random().toString(36).slice(2, 7).toUpperCase(); } while (rooms.has(c)); return c; }
 const clean = (s, max) => String(s || '').replace(/[<>]/g, '').trim().slice(0, max);
 
-const BOT_NAMES = ['Bin', 'Bông', 'Cún', 'Mít', 'Na', 'Tí', 'Tèo', 'Su', 'Bơ', 'Gạo', 'Nấm', 'Kem', 'Sữa', 'Bắp', 'Cốm', 'Đậu'];
+const BOT_NAMES = ['Bin', 'Bông', 'Cún', 'Mít', 'Na', 'Tí', 'Tèo', 'Su', 'Bơ', 'Gạo', 'Nấm', 'Kem', 'Sữa', 'Bắp', 'Cốm', 'Đậu', 'Mận', 'Ổi', 'Xoài', 'Chuối', 'Dừa', 'Táo', 'Lê', 'Cam', 'Quýt', 'Hồng'];
 const BOT_LINES = ['Tôi thấy hơi nghi ngờ {p} đấy...', 'Tôi là dân làng thật mà!', 'Đêm qua tôi ngủ ngon lắm 😴', '{p} im lặng quá, đáng ngờ!', 'Mọi người bình tĩnh nào.', 'Ai là tiên tri thì lên tiếng đi!', 'Tôi tin {p}.', 'Vote {p} đi các bạn!', 'Hmm... 🤔'];
 
 function randomAvatar() {
@@ -86,7 +86,7 @@ function publicPlayer(room, p, viewer) {
 
 function viewFor(room, viewer) {
   const st = {
-    code: room.code, isPublic: room.isPublic, phase: room.phase, day: room.day, endsAt: room.endsAt, hostId: room.hostId, winner: room.winner,
+    code: room.code, maxPlayers: MAX_PLAYERS, isPublic: room.isPublic, phase: room.phase, day: room.day, endsAt: room.endsAt, hostId: room.hostId, winner: room.winner,
     players: room.players.map((p) => publicPlayer(room, p, viewer)),
     roles: ROLES, roleList: room.phase === 'lobby' ? buildRoleList(Math.max(room.players.length, MIN_PLAYERS)) : room.roleList,
     me: null,
@@ -119,7 +119,7 @@ function broadcast(room) {
 }
 
 function broadcastRoomList() {
-  const list = [...rooms.values()].filter((r) => r.isPublic && r.phase === 'lobby').map((r) => ({ code: r.code, count: r.players.length, host: (byId(r, r.hostId) || {}).name || '?' }));
+  const list = [...rooms.values()].filter((r) => r.isPublic && r.phase === 'lobby').map((r) => ({ code: r.code, count: r.players.length, max: MAX_PLAYERS, host: (byId(r, r.hostId) || {}).name || '?' }));
   io.to('home').emit('rooms', list);
 }
 

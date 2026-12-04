@@ -17,7 +17,7 @@
 
 ## Cách chơi
 - Nhập tên, đổi ngoại hình, **Tạo phòng** (công khai hoặc riêng) rồi gửi **mã phòng** / **link mời** cho bạn bè.
-- Chủ phòng có thể **thêm bot** cho đủ người và bấm **Bắt đầu** (từ 4 đến 16 người).
+- Chủ phòng có thể **thêm bot** cho đủ người và bấm **Bắt đầu** (từ 4 đến 25 người).
 - Vai trò sẽ tự chia theo số người: Ma Sói, Tiên Tri, Bác Sĩ, Thợ Săn, Phù Thủy, Kẻ Ngốc, Dân Làng.
 - Đêm: sói chọn người để cắn (và chat riêng với nhau), các vai đặc biệt dùng năng lực của mình. Ngày: cả làng thảo luận rồi bỏ phiếu treo cổ một người. Người chết chat được với nhau ở kênh riêng.
 

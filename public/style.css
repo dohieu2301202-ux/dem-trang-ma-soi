@@ -84,7 +84,8 @@ input:focus { border-color: var(--gold); }
 
 #board { display: flex; flex-direction: column; overflow: hidden; padding: 16px; gap: 12px; }
 #players { flex: 1; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 14px; align-content: start; padding: 6px; }
-.pcard { position: relative; background: var(--panel); border: 2px solid var(--line); border-radius: 18px; padding: 10px 6px 8px; text-align: center; transition: transform .15s, border-color .2s, box-shadow .2s; animation: pop .35s backwards; }
+.pcard { position: relative; background: var(--panel); border: 2px solid var(--line); border-radius: 18px; padding: 10px 6px 8px; text-align: center; transition: transform .15s, border-color .2s, box-shadow .2s; }
+.pcard.fresh { animation: pop .35s backwards; }
 @keyframes pop { from { transform: scale(.6); opacity: 0; } }
 .pcard .avatar { width: 74px; height: 74px; margin: 0 auto; border-radius: 50%; overflow: hidden; background: radial-gradient(#5f52b8, #2b2363); border: 3px solid rgba(255,255,255,.25); position: relative; }
 .pcard.me .avatar { border-color: var(--gold); }
@@ -178,6 +179,13 @@ body.shake #game { animation: shake .5s; }
 #toast { position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 120px); background: #2b2363; border: 2px solid var(--gold); padding: 10px 20px; border-radius: 14px; z-index: 70; transition: transform .3s; font-weight: 700; max-width: 90vw; }
 #toast.show { transform: translate(-50%, 0); }
 
+/* Phòng đông (trên 16 người): thẻ nhỏ gọn hơn */
+#players.many { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+#players.many .pcard { padding: 8px 4px 6px; }
+#players.many .pcard .avatar { width: 56px; height: 56px; }
+#players.many .pname { font-size: .82rem; }
+#players.many .ptag { font-size: .7rem; }
+
 /* ---------- Thoại ---------- */
 .tb-right { display: flex; gap: 8px; align-items: center; }
 .mic-btn { background: #5a4f80; box-shadow: 0 4px 0 #36305a; }
@@ -195,7 +203,8 @@ body.shake #game { animation: shake .5s; }
   #game.active { grid-template-columns: 1fr; grid-template-rows: 58px auto 1fr; overflow: auto; }
   #topbar { grid-column: 1; }
   #side { padding: 0 10px 10px; } #board { padding: 10px; }
-  #players { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); max-height: 50vh; }
+  #players, #players.many { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); max-height: 50vh; gap: 8px; }
+  #players.many .pcard .avatar { width: 46px; height: 46px; }
   .pcard .avatar { width: 58px; height: 58px; }
   #chatBox { min-height: 300px; }
   .brand h1 { font-size: 2.6rem; } .brand h1 span { font-size: 3.6rem; }

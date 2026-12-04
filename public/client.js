@@ -8,6 +8,7 @@ let S = null;               // trạng thái từ server
 let lastPhase = null;
 let myAvatar = JSON.parse(localStorage.getItem('avatar') || 'null') || randomAvatar();
 let lastTick = -1;
+const seenCards = new Set(); // chỉ chạy hiệu ứng hiện ra cho người mới
 
 // ---------- Bầu trời ----------
 (function makeStars() {
@@ -36,7 +37,7 @@ $('#howBtn').onclick = showRules;
 document.addEventListener('pointerdown', () => SFX.unlock(), { once: true });
 
 socket.on('rooms', (list) => {
-  $('#roomList').innerHTML = list.length ? list.map((r) => `<div class="room-item"><div><b>Phòng ${esc(r.code)}</b><div class="muted">Chủ phòng: ${esc(r.host)}</div></div><div class="room-count">👥 ${r.count}/16</div><button class="btn small primary" data-code="${esc(r.code)}">Vào</button></div>`).join('') : '<div class="muted">Chưa có phòng công khai nào. Hãy tạo một phòng!</div>';
+  $('#roomList').innerHTML = list.length ? list.map((r) => `<div class="room-item"><div><b>Phòng ${esc(r.code)}</b><div class="muted">Chủ phòng: ${esc(r.host)}</div></div><div class="room-count">👥 ${r.count}/${r.max || 25}</div><button class="btn small primary" data-code="${esc(r.code)}">Vào</button></div>`).join('') : '<div class="muted">Chưa có phòng công khai nào. Hãy tạo một phòng!</div>';
   $('#roomList').querySelectorAll('button').forEach((b) => (b.onclick = () => socket.emit('join', { name: getName(), avatar: myAvatar, code: b.dataset.code })));
 });
 
@@ -161,6 +162,7 @@ function renderPlayers() {
   const seer = {}; (m?.seerResults || []).forEach((r) => (seer[r.id] = r.wolf));
   const isHost = S.hostId === m?.id;
 
+  $('#players').classList.toggle('many', S.players.length > 16);
   $('#players').innerHTML = S.players.map((p, i) => {
     const target = canTarget(p);
     const selected = m && m.action === p.id;
@@ -175,12 +177,13 @@ function renderPlayers() {
     const roleTag = p.role ? `<div class="ptag" title="${esc(R(p.role).name)}">${R(p.role).icon} ${esc(R(p.role).name)}</div>` : '';
     const voted = S.phase === 'vote' && S.votes?.[p.id] ? `<div class="voted-for">→ ${esc(S.votes[p.id] === 'skip' ? 'bỏ qua' : (S.players.find((x) => x.id === S.votes[p.id]) || {}).name)}</div>` : '';
     const kick = isHost && S.phase === 'lobby' && p.id !== m.id ? `<button class="kick" data-kick="${p.id}" title="Mời ra">✕</button>` : '';
-    return `<div class="pcard ${p.alive ? '' : 'dead'} ${target ? 'targetable' : ''} ${selected ? 'selected' : ''} ${p.id === m?.id ? 'me' : ''} ${p.connected ? '' : 'offline'} ${p.role === 'werewolf' ? 'wolf' : ''}" data-id="${p.id}" style="animation-delay:${i * 0.03}s">
+    return `<div class="pcard ${p.alive ? '' : 'dead'} ${target ? 'targetable' : ''} ${selected ? 'selected' : ''} ${p.id === m?.id ? 'me' : ''} ${p.connected ? '' : 'offline'} ${p.role === 'werewolf' ? 'wolf' : ''} ${seenCards.has(p.id) ? '' : 'fresh'}" data-id="${p.id}" style="animation-delay:${Math.min(i, 12) * 0.03}s">
       ${kick}<div class="badges">${badges.join('')}</div>
       <div class="avatar">${avatarSVG(p.avatar, { dead: !p.alive })}${!p.alive ? '<div class="tomb">🪦</div>' : ''}</div>
       <div class="pname">${i + 1}. ${esc(p.name)}${p.id === m?.id ? ' <small>(bạn)</small>' : ''}</div>${roleTag}${voted}
     </div>`;
   }).join('');
+  S.players.forEach((p) => seenCards.add(p.id));
   $('#players').querySelectorAll('.pcard.targetable').forEach((el) => (el.onclick = () => act(el.dataset.id)));
   Voice.applySpeaking();
   $('#players').querySelectorAll('[data-kick]').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); socket.emit('kick', b.dataset.kick); }));
@@ -197,9 +200,10 @@ function renderAction() {
   switch (S.phase) {
     case 'lobby': {
       const n = S.players.length;
-      const chips = S.roleList.map((r) => `<span class="chip">${R(r).icon} ${esc(R(r).name)}</span>`).join('');
+      const cnt = {}; S.roleList.forEach((r) => (cnt[r] = (cnt[r] || 0) + 1));
+      const chips = Object.entries(cnt).map(([r, k]) => `<span class="chip">${R(r).icon} ${esc(R(r).name)}${k > 1 ? ` <b>×${k}</b>` : ''}</span>`).join('');
       const link = `${location.origin}/?room=${S.code}`;
-      h = `<div class="hint">👥 ${n}/16 người chơi · cần ít nhất 4. Vai trò dự kiến:</div><div class="chips">${chips}</div>
+      h = `<div class="hint">👥 ${n}/${S.maxPlayers} người chơi · cần ít nhất 4. Vai trò dự kiến:</div><div class="chips">${chips}</div>
         <div class="row center"><button class="btn small ghost" id="copyLink">🔗 Sao chép link mời</button>`;
       if (S.hostId === m.id) h += `<button class="btn small" id="addBot">🤖 Thêm bot</button><button class="btn primary" id="startBtn" ${n < 4 ? 'disabled' : ''}>▶ Bắt đầu (${n})</button>`;
       else h += `<span class="muted">Đang chờ chủ phòng bắt đầu...</span>`;
