@@ -88,7 +88,27 @@ const SFX = (() => {
   }
   function stopAmbient() { if (!amb) return; amb.nodes.forEach((n) => { try { n.stop(); } catch (e) {} }); amb.timers.forEach(clearInterval); amb = null; }
 
-  const map = { night: howl, day: morning, death, vote, click, tick, join, shot, win, lose, reveal, magic };
+  // Sói cào: tiếng gầm trầm + tiếng xé gió
+  function claw() {
+    const o = ctx.createOscillator(), g = ctx.createGain(), lp = ctx.createBiquadFilter();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(90, now()); o.frequency.linearRampToValueAtTime(60, now() + 0.6);
+    lp.type = 'lowpass'; lp.frequency.value = 500;
+    g.gain.setValueAtTime(0.0001, now()); g.gain.exponentialRampToValueAtTime(0.35, now() + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, now() + 0.7);
+    o.connect(lp); lp.connect(g); g.connect(master); o.start(); o.stop(now() + 0.75);
+    for (let i = 0; i < 3; i++) {
+      const n = noise(0.18, master); n.disconnect();
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 2;
+      bp.frequency.setValueAtTime(5000, now() + 0.25 + i * 0.09); bp.frequency.exponentialRampToValueAtTime(900, now() + 0.42 + i * 0.09);
+      const ng = ctx.createGain(); ng.gain.value = 0.5;
+      n.connect(bp); bp.connect(ng); ng.connect(master); n.start(now() + 0.25 + i * 0.09);
+    }
+  }
+  function bubble() { for (let i = 0; i < 9; i++) tone({ type: 'sine', f: 300 + Math.random() * 500, f2: 900 + Math.random() * 600, t: i * 0.11, d: 0.09, v: 0.12 }); }
+  function gavel() { [0, 0.35].forEach((t) => { tone({ type: 'sine', f: 140, f2: 60, t, d: 0.3, v: 0.5 }); tone({ type: 'square', f: 900, f2: 300, t, d: 0.05, v: 0.08 }); }); }
+  function shield() { tone({ type: 'sine', f: 330, f2: 660, d: 0.8, v: 0.15 }); tone({ type: 'triangle', f: 495, f2: 990, t: 0.05, d: 0.8, v: 0.1 }); }
+  function heal() { [784, 988, 1175, 1568].forEach((f, i) => tone({ type: 'sine', f, t: i * 0.08, d: 0.5, v: 0.1 })); }
+
+  const map = { night: howl, day: morning, death, vote, click, tick, join, shot, win, lose, reveal, magic, claw, bubble, gavel, shield, heal };
   return {
     play(name) { try { ensure(); map[name] && map[name](); } catch (e) {} },
     ambient(k) { try { ensure(); ambient(k); } catch (e) {} },

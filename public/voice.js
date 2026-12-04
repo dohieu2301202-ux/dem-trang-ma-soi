@@ -8,6 +8,7 @@ const Voice = (() => {
   let actx = null, myAnalyser = null;
   const speaking = new Set();
   let onChange = () => {};
+  let team = false; // true = chỉ nói với nhóm (bầy sói)
 
   const supported = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.RTCPeerConnection);
 
@@ -22,6 +23,9 @@ const Voice = (() => {
     if (ph === 'night' || ph === 'witch') return a.role === 'werewolf' && b.role === 'werewolf';
     return true;                               // ngày, bỏ phiếu, thợ săn
   }
+  // Kênh nhóm: chỉ Ma Sói còn sống mới có nhóm riêng (vai dân làng là bí mật)
+  const teamOK = (me) => !!me && me.alive && me.role === 'werewolf' && S && !['lobby', 'end', 'reveal'].includes(S.phase);
+  const canTalkTeam = (b) => !!b && (!b.alive || b.role === 'werewolf');
   const meP = () => S && S.players.find((p) => p.id === myId);
   // Mình (theo thông tin mình biết) — vai của người khác có thể bị ẩn, nên dùng role của chính mình
   const self = () => { const p = meP(); return p ? { ...p, role: S.me.role } : null; };
@@ -33,6 +37,7 @@ const Voice = (() => {
     if (!me.alive) return 'Người chết';
     if (ph === 'reveal') return 'Không ai';
     if (ph === 'night' || ph === 'witch') return me.role === 'werewolf' ? 'Bầy sói' : 'Không ai (đang ngủ)';
+    if (team && teamOK(me)) return 'Bầy sói 🔒';
     return 'Cả làng';
   }
 
@@ -118,7 +123,7 @@ const Voice = (() => {
     for (const [id, peer] of peers) {
       const other = S.players.find((p) => p.id === id);
       if (peer.sender) {
-        const allow = micOn && micTrack && canTalk(me, other);
+        const allow = micOn && micTrack && (team && teamOK(me) ? canTalkTeam(other) : canTalk(me, other));
         const want = allow ? micTrack : null;
         if (peer.sender.track !== want) peer.sender.replaceTrack(want).catch(() => {});
       }
@@ -170,6 +175,7 @@ const Voice = (() => {
   return {
     init(socket) { sock = socket; socket.on('rtc', onSignal); },
     setIce(list) { if (list && list.length) ice = list; },
+    setTeam(v) { team = !!v; route(); }, teamAvailable: () => teamOK(self()),
     sync, toggleMic, toggleDeaf, stopAll, applySpeaking, targetLabel, supported,
     get peerStates() { return Object.fromEntries([...peers].map(([id, p]) => [id, p.pc.connectionState + (p.sender ? '/tx:' + !!p.sender.track : '')])); },
     get micOn() { return micOn; }, get deaf() { return deaf; },

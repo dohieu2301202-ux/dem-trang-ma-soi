@@ -206,8 +206,8 @@ function endNight(room) {
 function resolveNight(room) {
   const a = room.n;
   const deaths = [];
-  if (a.victim && a.victim !== a.protect && !a.witchHeal) deaths.push(a.victim);
-  if (a.witchPoison && !deaths.includes(a.witchPoison)) deaths.push(a.witchPoison);
+  if (a.victim && a.victim !== a.protect && !a.witchHeal) deaths.push({ id: a.victim, cause: 'wolf' });
+  if (a.witchPoison && !deaths.some((d) => d.id === a.witchPoison)) deaths.push({ id: a.witchPoison, cause: 'poison' });
   const doc = room.players.find((p) => p.role === 'doctor');
   if (doc) doc.lastProtect = a.protect;
   room.day > 0 && sys(room, `☀️ Trời sáng! Ngày thứ ${room.day} bắt đầu.`, 'day');
@@ -216,15 +216,22 @@ function resolveNight(room) {
   killPlayers(room, deaths, 'night', () => startDay(room));
 }
 
-function killPlayers(room, ids, cause, next) {
+// Hiệu ứng công khai cho mọi người (cách chết, phát bắn...)
+const anim = (room, data) => { for (const p of room.players) if (p.socketId && !p.isBot) io.to(p.socketId).emit('anim', data); };
+
+// ids: danh sách id hoặc { id, cause } (cause riêng: 'wolf' | 'poison'); from: người gây ra (vd. Thợ Săn)
+function killPlayers(room, ids, cause, next, from) {
   let hunter = null;
-  for (const id of ids) {
+  for (const entry of ids) {
+    const id = typeof entry === 'string' ? entry : entry.id;
+    const how2 = typeof entry === 'string' ? cause : entry.cause;
     const p = byId(room, id);
     if (!p || !p.alive) continue;
     p.alive = false;
     const r = ROLES[p.role];
-    const how = { night: 'được tìm thấy đã chết sáng nay', lynch: 'đã bị dân làng treo cổ', hunter: 'đã bị Thợ Săn bắn chết', leave: 'đã bỏ cuộc' }[cause];
+    const how = { wolf: 'đã bị Ma Sói cắn chết đêm qua 🐺', poison: 'đã chết vì trúng độc đêm qua ☠️', night: 'được tìm thấy đã chết sáng nay', lynch: 'đã bị dân làng treo cổ', hunter: 'đã bị Thợ Săn bắn chết', leave: 'đã bỏ cuộc' }[how2] || 'đã chết';
     sys(room, `💀 ${p.name} ${how}. Vai trò: ${r.icon} ${r.name}`, 'death');
+    anim(room, { kind: 'death', cause: how2, target: p.id, from: from || null });
     if (p.role === 'hunter' && cause !== 'leave') hunter = p;
   }
   if (ids.length) fx(room, 'death');
@@ -258,6 +265,7 @@ function endVote(room) {
     const p = byId(room, top[0]);
     if (p.role === 'fool') {
       p.alive = false;
+      anim(room, { kind: 'death', cause: 'fool', target: p.id });
       sys(room, `🤡 ${p.name} bị treo cổ... nhưng đó là Kẻ Ngốc! Kẻ Ngốc chiến thắng!`, 'death');
       return finish(room, 'fool', [p.id]);
     }
@@ -347,7 +355,7 @@ function doAction(room, p, targetId, kind) {
     const next = room.hunterNext; room.hunterId = null; clearTimers(room);
     sys(room, `🏹 Thợ Săn ${p.name} bắn ${t.name}!`, 'warn');
     fx(room, 'shot');
-    killPlayers(room, [t.id], 'hunter', next);
+    killPlayers(room, [t.id], 'hunter', next, p.id);
   }
 }
 
@@ -467,13 +475,15 @@ io.on('connection', (socket) => {
 
   socket.on('action', ({ target, kind } = {}) => { const c = getCur(); if (c) doAction(c.room, c.player, target, kind); });
 
-  socket.on('chat', (text) => {
+  socket.on('chat', (msg) => {
     const c = getCur(); if (!c) return;
-    text = clean(text, 200); if (!text) return;
+    const team = typeof msg === 'object' && msg && msg.team; // kênh nhóm (bầy sói)
+    let text = clean(typeof msg === 'object' && msg ? msg.text : msg, 200); if (!text) return;
     const { room, player: p } = c;
     let channel = 'public';
     if (room.phase === 'lobby' || room.phase === 'end') channel = 'public';
     else if (!p.alive) channel = 'dead';
+    else if (team && isWolf(p) && room.phase !== 'reveal') channel = 'wolves';
     else if (room.phase === 'night' || room.phase === 'witch') { if (!isWolf(p)) return socket.emit('err', 'Ban đêm bạn đang ngủ, không thể nói chuyện! 😴'); channel = 'wolves'; }
     else if (room.phase === 'reveal') return;
     sendChat(room, { channel, from: p.name, fromId: p.id, avatar: p.avatar, text });

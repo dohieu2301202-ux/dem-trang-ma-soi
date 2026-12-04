@@ -198,6 +198,29 @@ body.shake #game { animation: shake .5s; }
 body:not(.view-grid) #players { display: none; }
 body.view-grid #stage3d { display: none; }
 
+/* ---------- Kênh Tất cả / Nhóm ---------- */
+#chatTabs { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.chan-switch { display: flex; gap: 4px; }
+.chan { border: 2px solid var(--line); background: rgba(255,255,255,.06); color: #fff; font-family: inherit; font-weight: 700; font-size: .78rem; padding: 2px 8px; border-radius: 10px; cursor: pointer; }
+.chan.active { border-color: var(--gold); color: var(--gold); }
+.chan[data-team="1"].active { border-color: var(--wolf); color: #ff9a92; background: rgba(224,65,58,.2); }
+.chan.locked { opacity: .45; cursor: not-allowed; }
+
+/* ---------- Hiệu ứng vai trò ---------- */
+.fx-pop { position: fixed; z-index: 45; font-size: 54px; transform: translate(-50%, -50%); pointer-events: none; animation: fxpop 1.8s ease-out forwards; filter: drop-shadow(0 4px 10px #000); }
+@keyframes fxpop { 0% { transform: translate(-50%, -50%) scale(.2); opacity: 0; } 20% { transform: translate(-50%, -60%) scale(1.3); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(-50%, -140%) scale(1); opacity: 0; } }
+.scr-fx { position: fixed; inset: 0; z-index: 44; pointer-events: none; }
+.scr-wolf { background:
+  linear-gradient(115deg, transparent 30%, rgba(200,0,20,.85) 31%, rgba(200,0,20,.85) 32.5%, transparent 33.5%),
+  linear-gradient(115deg, transparent 42%, rgba(200,0,20,.85) 43%, rgba(200,0,20,.85) 44.5%, transparent 45.5%),
+  linear-gradient(115deg, transparent 54%, rgba(200,0,20,.85) 55%, rgba(200,0,20,.85) 56.5%, transparent 57.5%),
+  radial-gradient(ellipse at center, transparent 40%, rgba(120,0,0,.55));
+  animation: scrclaw 1.8s ease-out forwards; }
+@keyframes scrclaw { 0% { clip-path: inset(0 100% 0 0); opacity: 1; } 15% { clip-path: inset(0 0 0 0); } 60% { opacity: 1; } 100% { opacity: 0; clip-path: inset(0 0 0 0); } }
+.scr-poison { background: radial-gradient(ellipse at center, transparent 35%, rgba(90,255,60,.35) 70%, rgba(150,40,220,.5)); animation: scrfade 1.8s ease-out forwards; }
+.scr-lynch { background: radial-gradient(circle at 50% 40%, rgba(255,240,170,.25), rgba(0,0,0,.55) 60%); animation: scrfade 1.8s ease-out forwards; }
+@keyframes scrfade { 0% { opacity: 0; } 20% { opacity: 1; } 100% { opacity: 0; } }
+
 /* ---------- Thoại ---------- */
 .tb-right { display: flex; gap: 8px; align-items: center; }
 .mic-btn { background: #5a4f80; box-shadow: 0 4px 0 #36305a; }

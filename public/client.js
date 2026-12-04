@@ -81,7 +81,59 @@ socket.on('fx', (name) => {
   SFX.play(name);
   if (name === 'death') document.body.classList.add('shake'), setTimeout(() => document.body.classList.remove('shake'), 600);
 });
-socket.on('state', (st) => { S = st; render(); Voice.sync(st); });
+socket.on('state', (st) => { S = st; Voice.sync(st); render(); detectFx(); });
+
+// ---------- Hiệu ứng theo vai trò ----------
+const FX_SOUND = { wolf: 'claw', poison: 'bubble', lynch: 'gavel', hunter: 'shot', fool: 'win', seer: 'magic', shield: 'shield', heal: 'heal', poisonMark: 'bubble', wolfMark: 'claw', vote: 'click' };
+const FX_EMOJI = { wolf: '🐺', poison: '☠️', lynch: '⚖️', hunter: '🏹', fool: '🤡', seer: (w) => (w ? '🐺' : '✅'), shield: '🛡️', heal: '💚', poisonMark: '🧪', wolfMark: '🐾', vote: '🗳️', leave: '💨' };
+function playFx(type, target, from, extra, quiet) {
+  const in3d = window.Scene3D && !document.body.classList.contains('view-grid') && $('#game').classList.contains('active');
+  if (in3d) Scene3D.effect(type, target, from, extra);
+  else gridFx(type, target, extra);
+  if (!quiet && FX_SOUND[type]) SFX.play(FX_SOUND[type]);
+}
+function gridFx(type, target, extra) {
+  const card = document.querySelector(`.pcard[data-id="${target}"]`); if (!card) return;
+  const r = card.getBoundingClientRect();
+  const e = FX_EMOJI[type]; const d = document.createElement('div');
+  d.className = 'fx-pop fx-' + type; d.textContent = typeof e === 'function' ? e(extra) : e;
+  d.style.left = r.left + r.width / 2 + 'px'; d.style.top = r.top + r.height / 2 + 'px';
+  document.body.appendChild(d); setTimeout(() => d.remove(), 1800);
+}
+function screenFx(type) { const d = document.createElement('div'); d.className = 'scr-fx scr-' + type; document.body.appendChild(d); setTimeout(() => d.remove(), 1800); }
+
+// Hiệu ứng công khai: cách chết
+socket.on('anim', (a) => {
+  if (a.kind !== 'death') return;
+  const delay = { wolf: 1500, poison: 1500, lynch: 200 }[a.cause] || 0;
+  if (window.Scene3D) Scene3D.hold(a.target, delay + (a.cause === 'wolf' ? 950 : a.cause === 'hunter' ? 450 : 400));
+  setTimeout(() => {
+    playFx(a.cause || 'leave', a.target, a.from);
+    if (['wolf', 'poison', 'lynch'].includes(a.cause)) screenFx(a.cause);
+  }, delay);
+});
+
+// Hiệu ứng riêng tư: so sánh trạng thái mới với trạng thái trước
+let prevFx = null;
+function detectFx() {
+  const m = me(); if (!S || !m) return;
+  const key = S.phase + ':' + S.day;
+  const cur = { key, wolfVotes: { ...(m.wolfVotes || {}) }, seerN: (m.seerResults || []).length, action: m.action, heal: !!m.witchHeal, votes: { ...(S.votes || {}) } };
+  const p = prevFx; prevFx = cur;
+  if (!p || p.key !== key) return;
+  if (S.phase === 'night') {
+    for (const [w, t] of Object.entries(cur.wolfVotes)) if (p.wolfVotes[w] !== t) playFx('wolfMark', t, w);
+    if (m.role === 'doctor' && cur.action && cur.action !== p.action) playFx('shield', cur.action, m.id);
+  }
+  if (m.role === 'seer' && cur.seerN > p.seerN) { const r = m.seerResults[cur.seerN - 1]; playFx('seer', r.id, m.id, r.wolf); }
+  if (S.phase === 'witch' && m.role === 'witch') {
+    if (cur.heal && !p.heal && m.witchVictim) playFx('heal', m.witchVictim, m.id);
+    if (cur.action && cur.action !== p.action) playFx('poisonMark', cur.action, m.id);
+  }
+  if (S.phase === 'vote') {
+    for (const [v, t] of Object.entries(cur.votes)) if (t !== 'skip' && p.votes[v] !== t) playFx('vote', t, v, null, true);
+  }
+}
 socket.on('chat', addMsg);
 
 $('#leaveBtn').onclick = () => { if (confirm('Rời khỏi phòng?')) { socket.emit('leave'); goHome(); } };
@@ -109,7 +161,17 @@ $('#micBtn').onclick = async () => {
 };
 $('#deafBtn').onclick = () => { const d = Voice.toggleDeaf(); toast(d ? '🔈 Đã tắt loa — bạn không nghe người khác' : '🎧 Đã bật loa'); renderVoice(); };
 renderVoice();
-$('#chatForm').onsubmit = (e) => { e.preventDefault(); const v = $('#chatInput').value.trim(); if (v) socket.emit('chat', v); $('#chatInput').value = ''; };
+$('#chatForm').onsubmit = (e) => { e.preventDefault(); const v = $('#chatInput').value.trim(); if (v) socket.emit('chat', { text: v, team: teamMode && Voice.teamAvailable() }); $('#chatInput').value = ''; };
+
+// ---------- Kênh: Tất cả / Nhóm (dùng chung cho mic và chat) ----------
+let teamMode = false;
+document.querySelectorAll('.chan').forEach((b) => (b.onclick = () => {
+  if (b.disabled) return toast('Chỉ Ma Sói mới có kênh nhóm riêng — vai dân làng là bí mật!');
+  teamMode = b.dataset.team === '1';
+  Voice.setTeam(teamMode); SFX.play('click');
+  toast(teamMode ? '🔒 Mic & chat: chỉ bầy sói nghe thấy' : '📢 Mic & chat: mọi người nghe thấy');
+  renderChatState(); renderVoice();
+}));
 
 function goHome() { Voice.stopAll(); sessionStorage.removeItem('token'); S = null; lastPhase = null; history.replaceState(null, '', location.pathname); show('home'); setSky('night'); SFX.ambient(null); closeOverlay(); }
 function show(id) { document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === id)); }
@@ -307,6 +369,15 @@ function renderChatState() {
     else if (['night', 'witch'].includes(S.phase)) { if (m.role === 'werewolf') { label = '🐺 Kênh Ma Sói'; ph = 'Thì thầm với bầy sói...'; } else { label = '😴 Đang ngủ'; dis = true; ph = 'Ban đêm không thể nói chuyện'; } }
     else if (S.phase === 'reveal') { dis = true; }
   }
+  const canTeam = Voice.teamAvailable();
+  if (!canTeam && teamMode) { teamMode = false; Voice.setTeam(false); }
+  const tb = $('#teamBtn');
+  tb.textContent = mp && !mp.alive && !['lobby', 'end'].includes(S.phase) ? '👻 Nhóm' : '🐺 Bầy sói';
+  tb.classList.toggle('locked', !canTeam);
+  tb.disabled = !canTeam;
+  tb.title = canTeam ? 'Chỉ bầy sói (và người chết) nghe thấy' : 'Chỉ Ma Sói mới có kênh nhóm riêng';
+  document.querySelectorAll('.chan').forEach((b) => b.classList.toggle('active', (b.dataset.team === '1') === teamMode));
+  if (teamMode && canTeam && !['night', 'witch'].includes(S.phase)) { label = '🔒 Kênh bầy sói'; ph = 'Thì thầm riêng với bầy sói...'; }
   $('#chatLabel').textContent = label;
   $('#chatInput').disabled = dis; $('#chatInput').placeholder = ph;
 }
