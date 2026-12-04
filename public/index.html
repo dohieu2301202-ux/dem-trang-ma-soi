@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Đêm Trăng Ma Sói</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="night">
+<div id="sky">
+  <div id="stars"></div>
+  <div id="moon"></div>
+  <div id="sun"></div>
+  <div class="cloud c1"></div><div class="cloud c2"></div>
+  <svg id="village" viewBox="0 0 1200 220" preserveAspectRatio="none">
+    <path class="hill back" d="M0 140 Q200 60 420 130 T860 110 T1200 120 V220 H0Z"/>
+    <g class="trees">
+      <path d="M60 150 l30 -90 l30 90z"/><path d="M110 160 l25 -70 l25 70z"/><path d="M1040 150 l30 -95 l30 95z"/><path d="M1090 160 l22 -65 l22 65z"/><path d="M760 150 l20 -60 l20 60z"/>
+    </g>
+    <g class="houses">
+      <path d="M250 170 v-45 l40 -35 l40 35 v45z"/><path d="M380 175 v-35 l30 -28 l30 28 v35z"/><path d="M560 170 v-55 l50 -40 l50 40 v55z"/><path d="M840 172 v-40 l35 -30 l35 30 v40z"/>
+    </g>
+    <g class="windows"><rect x="270" y="135" width="12" height="12"/><rect x="300" y="135" width="12" height="12"/><rect x="403" y="148" width="10" height="10"/><rect x="590" y="130" width="14" height="14"/><rect x="620" y="130" width="14" height="14"/><rect x="866" y="143" width="12" height="12"/></g>
+    <path class="hill front" d="M0 180 Q300 140 600 175 T1200 165 V220 H0Z"/>
+  </svg>
+  <div id="fog"></div>
+</div>
+
+<!-- MÀN HÌNH CHÍNH -->
+<section id="home" class="screen active">
+  <div class="brand">
+    <div class="brand-moon">🌕</div>
+    <h1>Đêm Trăng<br><span>Ma Sói</span></h1>
+    <p class="tag">Ai là sói giữa làng ta?</p>
+  </div>
+  <div class="panel home-panel">
+    <div class="avatar-pick">
+      <div id="myAvatar" class="avatar big"></div>
+      <div class="avatar-btns">
+        <button class="btn small ghost" id="rollAvatar">🎲 Đổi ngoại hình</button>
+      </div>
+    </div>
+    <input id="nameInput" maxlength="16" placeholder="Nhập tên của bạn" autocomplete="off">
+    <div class="row">
+      <button class="btn primary" id="createPublic">🌍 Tạo phòng công khai</button>
+      <button class="btn" id="createPrivate">🔒 Tạo phòng riêng</button>
+    </div>
+    <div class="row">
+      <input id="codeInput" maxlength="5" placeholder="MÃ PHÒNG" autocomplete="off" style="text-transform:uppercase">
+      <button class="btn primary" id="joinBtn">🚪 Vào phòng</button>
+    </div>
+    <h3>Phòng đang chờ</h3>
+    <div id="roomList" class="room-list"><div class="muted">Chưa có phòng công khai nào.</div></div>
+    <button class="btn ghost small" id="howBtn">📜 Luật chơi & vai trò</button>
+  </div>
+</section>
+
+<!-- PHÒNG CHƠI -->
+<section id="game" class="screen">
+  <header id="topbar">
+    <div class="tb-left">
+      <button class="btn small ghost" id="leaveBtn" title="Rời phòng">⬅</button>
+      <div><div id="phaseName">Phòng chờ</div><div id="roomCode" class="muted"></div></div>
+    </div>
+    <div id="timer"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" class="track"/><circle cx="20" cy="20" r="17" id="timerArc"/></svg><span id="timerText"></span></div>
+    <div class="tb-right">
+      <div id="voiceTo" class="voice-to"></div>
+      <button class="btn small mic-btn" id="micBtn" title="Bật/tắt mic">🎙️ Mic tắt</button>
+      <button class="btn small ghost" id="deafBtn" title="Bật/tắt loa (nghe giọng người khác)">🎧</button>
+      <button class="btn small ghost" id="muteBtn" title="Hiệu ứng âm thanh">🔊</button>
+    </div>
+  </header>
+
+  <main id="board">
+    <div id="players"></div>
+    <div id="actionBar"></div>
+  </main>
+
+  <aside id="side">
+    <div id="roleCard" class="role-card hidden"></div>
+    <div id="chatBox">
+      <div id="chatTabs"><span id="chatLabel">💬 Trò chuyện</span></div>
+      <div id="messages"></div>
+      <form id="chatForm"><input id="chatInput" maxlength="200" placeholder="Nhập tin nhắn..." autocomplete="off"><button class="btn primary small">Gửi</button></form>
+    </div>
+  </aside>
+</section>
+
+<div id="overlay" class="hidden"></div>
+<div id="toast"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="avatar.js"></script>
+<script src="sound.js"></script>
+<script src="voice.js"></script>
+<script src="client.js"></script>
+</body>
+</html>
