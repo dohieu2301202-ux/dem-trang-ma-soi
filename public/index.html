@@ -75,9 +75,9 @@
 
   <main id="board">
     <div id="viewSwitch">
-      <button class="vbtn" data-view="orbit" title="Xoay quanh đống lửa 360°">🔥 Toàn cảnh 360°</button>
-      <button class="vbtn" data-view="fpv" title="Nhìn từ chỗ ngồi của bạn">👁️ Góc nhìn thứ nhất</button>
-      <button class="vbtn" data-view="grid" title="Danh sách thẻ người chơi">▦ Dạng lưới</button>
+      <button class="vbtn" data-view="orbit" title="Xoay quanh đống lửa 360°">🔥<span class="lbl"> Toàn cảnh</span> 360°</button>
+      <button class="vbtn" data-view="fpv" title="Nhìn từ chỗ ngồi của bạn">👁️ <span class="lbl">Góc nhìn </span>thứ nhất</button>
+      <button class="vbtn" data-view="grid" title="Danh sách thẻ người chơi">▦ <span class="lbl">Dạng </span>lưới</button>
     </div>
     <div id="stage3d"><div class="view-hint" id="viewHint"></div></div>
     <div id="players"></div>
@@ -85,6 +85,7 @@
   </main>
 
   <aside id="side">
+    <button id="sheetClose" type="button" title="Đóng"></button>
     <div id="roleCard" class="role-card hidden"></div>
     <div id="chatBox">
       <div id="chatTabs"><span id="chatLabel">💬 Trò chuyện</span><div class="chan-switch"><button type="button" class="chan active" data-team="0" title="Nói/chat với mọi người">📢 Tất cả</button><button type="button" class="chan" data-team="1" id="teamBtn" title="Chỉ nói/chat với nhóm của bạn">🔒 Nhóm</button></div></div>
@@ -94,6 +95,7 @@
   </aside>
 </section>
 
+<button id="chatFab" type="button" title="Mở chat & vai trò">💬<span class="badge" id="chatBadge"></span></button>
 <div id="overlay" class="hidden"></div>
 <div id="toast"></div>
 

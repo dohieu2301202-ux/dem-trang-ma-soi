@@ -240,20 +240,79 @@ body.view-grid #stage3d { display: none; }
 @keyframes talk { to { transform: scale(1.06); } }
 
 /* ---------- Điện thoại ---------- */
+/* ---------- Nút mở chat trên điện thoại (ẩn trên máy tính) ---------- */
+#chatFab, #roleChip, #sheetClose { display: none; }
+
+/* ---------- Điện thoại ---------- */
 @media (max-width: 860px) {
-  #game.active { grid-template-columns: 1fr; grid-template-rows: 58px auto 1fr; overflow: auto; }
-  #topbar { grid-column: 1; }
-  #side { padding: 0 10px 10px; } #board { padding: 10px; }
-  #players, #players.many { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); max-height: 50vh; gap: 8px; }
-  #players.many .pcard .avatar { width: 46px; height: 46px; }
-  .pcard .avatar { width: 58px; height: 58px; }
-  #chatBox { min-height: 300px; }
-  .brand h1 { font-size: 2.6rem; } .brand h1 span { font-size: 3.6rem; }
-  .phase-banner { font-size: 1.8rem; }
-  #stage3d { min-height: 48vh; flex: none; }
-  .view-hint { font-size: .7rem; }
-  .voice-to { display: none; }
-  #topbar .music-vol { display: none; }
-  .mic-btn, #deafBtn { padding: 6px 8px; font-size: .8rem; }
+  html, body { height: 100%; height: 100dvh; }
+  #game.active { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); height: 100dvh; overflow: hidden; }
+  #game > * { min-width: 0; }
+  #topbar { grid-column: 1; padding: 6px 8px; gap: 6px; min-height: 52px; }
+  .tb-left { gap: 6px; min-width: 0; flex: 1; }
+  .tb-left > div { min-width: 0; }
+  #phaseName { font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #roomCode { font-size: .7rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #timer { width: 40px; height: 40px; flex: none; }
+  #timerText { font-size: .95rem; }
+  .tb-right { gap: 4px; flex: none; }
+  .tb-right .btn { padding: 6px 8px; font-size: .85rem; box-shadow: none; }
+  .lbl { display: none; }
+  .voice-to, #topbar .music-vol { display: none; }
+  #leaveBtn { padding: 6px 9px; }
+
+  #board { padding: 6px 8px 8px; gap: 6px; min-height: 0; }
+  #viewSwitch { gap: 4px; flex-wrap: nowrap; }
+  .vbtn { padding: 4px 8px; font-size: .78rem; flex: 1; white-space: nowrap; }
+  #stage3d { flex: 1; min-height: 0; border-radius: 14px; }
+  .view-hint { font-size: .62rem; bottom: 6px; padding: 2px 8px; }
+  #players, #players.many { flex: 1; min-height: 0; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 6px; }
+  .pcard { padding: 6px 2px 4px; border-radius: 12px; }
+  .pcard .avatar, #players.many .pcard .avatar { width: 46px; height: 46px; }
+  .pname, #players.many .pname { font-size: .72rem; }
+  .ptag { font-size: .62rem; }
+
+  #actionBar { padding: 8px 10px; min-height: 0; max-height: 36dvh; overflow-y: auto; border-radius: 14px; flex: none; }
+  .hint { font-size: .88rem; } .hint.big { font-size: 1.1rem; }
+  .chips { gap: 4px; margin: 4px 0; } .chip { font-size: .72rem; padding: 1px 7px; }
+  #actionBar .row { margin: 6px 0 0; gap: 6px; }
+  #actionBar .btn { padding: 7px 12px; font-size: .88rem; }
+
+  /* Chat + thẻ vai trò thành ngăn kéo trượt từ dưới lên */
+  #side { position: fixed; left: 0; right: 0; bottom: 0; height: 72dvh; z-index: 30; padding: 10px; gap: 8px;
+    background: rgba(12,10,32,.96); border-radius: 20px 20px 0 0; border-top: 2px solid var(--line);
+    box-shadow: 0 -10px 40px rgba(0,0,0,.6); transform: translateY(105%); transition: transform .28s ease; }
+  body.sheet-open #side { transform: translateY(0); }
+  #sheetClose { display: block; align-self: center; width: 60px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.35); border: none; margin: -2px 0 2px; cursor: pointer; flex: none; }
+  .role-card { padding: 8px; } .role-card .ricon { font-size: 32px; } .rname { font-size: 1rem; } .rdesc { font-size: .76rem; }
+  #chatBox { min-height: 0; }
+  #chatFab { display: flex; position: fixed; right: 12px; bottom: calc(36dvh + 18px); z-index: 25; width: 52px; height: 52px; border-radius: 50%; border: 2px solid var(--gold);
+    background: #2b2363; color: #fff; font-size: 24px; align-items: center; justify-content: center; box-shadow: 0 6px 20px rgba(0,0,0,.5); cursor: pointer; }
+  #chatFab .badge { position: absolute; top: -4px; right: -4px; background: var(--wolf); border-radius: 10px; font-size: .72rem; font-weight: 800; padding: 0 6px; min-width: 20px; text-align: center; }
+  #chatFab .badge:empty { display: none; }
+  body.sheet-open #chatFab { display: none; }
+  #roleChip { display: inline-flex; align-items: center; gap: 2px; font-size: .72rem; background: rgba(255,255,255,.1); border-radius: 8px; padding: 0 6px; margin-left: 4px; cursor: pointer; vertical-align: middle; }
+  #roleChip:empty { display: none; }
+  #toast { bottom: auto; top: 60px; transform: translate(-50%, -150px); font-size: .85rem; }
+  #toast.show { transform: translate(-50%, 0); }
+
+  /* Màn hình chính gọn hơn */
+  #home { gap: 12px; padding: 14px 12px; align-content: flex-start; justify-content: flex-start; flex-direction: column; flex-wrap: nowrap; }
+  .brand-moon { font-size: 36px; }
+  .brand h1 { font-size: 1.8rem; } .brand h1 span { font-size: 2.6rem; }
+  .tag { font-size: .95rem; margin-top: 2px; }
+  .home-panel { padding: 14px; border-radius: 18px; }
+  .avatar-pick { margin-bottom: 6px; } .avatar.big { width: 64px; height: 64px; }
+  .home-panel input { padding: 9px 12px; font-size: 1rem; }
+  .home-panel .row { margin: 7px 0; }
+  .home-panel .btn { padding: 9px 12px; font-size: .92rem; }
+  .home-panel h3 { margin: 8px 0 6px; font-size: 1rem; }
+  .room-list { max-height: 120px; }
+
+  .phase-banner { font-size: 1.6rem; }
   .rule-roles { grid-template-columns: 1fr; }
+  .flip { width: 250px; height: 350px; }
+  .big-icon { font-size: 72px; }
+  .fx-pop { font-size: 40px; }
 }
+

@@ -7,7 +7,7 @@ const SFX = (() => {
       master = ctx.createGain(); master.gain.value = muted ? 0 : 0.6; master.connect(ctx.destination);
       ambGain = ctx.createGain(); ambGain.gain.value = 0.25; ambGain.connect(master);
     }
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
     return ctx;
   };
   const now = () => ctx.currentTime;

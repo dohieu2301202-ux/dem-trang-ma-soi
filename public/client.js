@@ -58,12 +58,29 @@ $('#createPrivate').onclick = () => socket.emit('create', { name: getName(), ava
 $('#joinBtn').onclick = () => socket.emit('join', { name: getName(), avatar: myAvatar, code: $('#codeInput').value });
 $('#codeInput').onkeydown = (e) => e.key === 'Enter' && $('#joinBtn').click();
 $('#howBtn').onclick = showRules;
-document.addEventListener('pointerdown', () => SFX.unlock(), { once: true });
+// ---------- Mở khóa âm thanh trên điện thoại ----------
+// iOS/Android chỉ cho phát tiếng sau một cú chạm thật; iOS còn tắt Web Audio khi gạt nút im lặng,
+// nên phát kèm một <audio> im lặng lặp lại để chuyển phiên âm thanh sang chế độ "phát nhạc".
+let silentEl = null;
+function silentWav() {
+  const sr = 8000, n = sr / 2, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+}
+function unlockAudio() {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  if (!silentEl) { silentEl = new Audio(silentWav()); silentEl.loop = true; silentEl.setAttribute('playsinline', ''); }
+  if (silentEl.paused) silentEl.play().catch(() => {});
+  SFX.unlock(); Music.unlock();
+}
+['pointerdown', 'touchend', 'click', 'keydown'].forEach((ev) => document.addEventListener(ev, unlockAudio, { capture: true, passive: true }));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { SFX.unlock(); Music.unlock(); } });
 
 // ---------- Nhạc nền ----------
 const MOOD_OF = { lobby: 'lobby', reveal: 'night', night: 'night', witch: 'night', day: 'day', hunter: 'day', vote: 'vote', end: 'lobby' };
 Music.mood('lobby');
-document.addEventListener('pointerdown', () => Music.unlock());
 function renderMusic() {
   document.querySelectorAll('.music-btn').forEach((b) => { b.classList.toggle('off', !Music.on); b.textContent = b.textContent.replace(/^🎵|^🔕/, Music.on ? '🎵' : '🔕'); });
   document.querySelectorAll('.music-vol').forEach((r) => { r.value = Music.volume; r.disabled = !Music.on; });
@@ -155,9 +172,9 @@ $('#muteBtn').textContent = SFX.muted ? '🔇' : '🔊';
 // ---------- Mic & loa ----------
 function renderVoice() {
   const mb = $('#micBtn');
-  mb.textContent = Voice.micOn ? '🎙️ Mic bật' : '🎙️ Mic tắt';
+  mb.innerHTML = Voice.micOn ? '🎙️<span class="lbl"> Mic bật</span>' : '🎙️<span class="lbl"> Mic tắt</span>';
   mb.classList.toggle('on', Voice.micOn);
-  $('#deafBtn').textContent = Voice.deaf ? '🔇 Loa tắt' : '🎧 Loa bật';
+  $('#deafBtn').innerHTML = Voice.deaf ? '🔇<span class="lbl"> Loa tắt</span>' : '🎧<span class="lbl"> Loa bật</span>';
   $('#deafBtn').classList.toggle('off', Voice.deaf);
   const to = Voice.micOn ? Voice.targetLabel() : '';
   $('#voiceTo').textContent = to ? '🗣️ Nói với: ' + to : '';
@@ -210,7 +227,8 @@ function render() {
   setSky(night ? 'night' : 'day');
   if (phase !== lastPhase) onPhaseChange(phase);
   $('#phaseName').textContent = phaseTitle();
-  $('#roomCode').innerHTML = `Mã phòng: <b>${esc(S.code)}</b> ${S.isPublic ? '· công khai' : '· riêng tư'}`;
+  const myRole = S.me?.role ? R(S.me.role) : null;
+  $('#roomCode').innerHTML = `Mã phòng: <b>${esc(S.code)}</b> ${S.isPublic ? '· công khai' : '· riêng tư'}` + (myRole ? `<span id="roleChip" title="Vai của bạn">${myRole.icon} ${esc(myRole.name)}</span>` : '');
   renderPlayers();
   renderAction();
   renderRole();
@@ -363,6 +381,15 @@ function renderAction() {
   on('#againBtn', () => socket.emit('lobby'));
 }
 
+// ---------- Điện thoại: ngăn kéo chat ----------
+let unread = 0;
+function openSheet() { document.body.classList.add('sheet-open'); unread = 0; $('#chatBadge').textContent = ''; const b = $('#messages'); b.scrollTop = b.scrollHeight; }
+function closeSheet() { document.body.classList.remove('sheet-open'); $('#chatInput').blur(); }
+$('#chatFab').onclick = openSheet;
+document.addEventListener('click', (e) => { if (e.target.closest('#roleChip')) openSheet(); });
+$('#sheetClose').onclick = closeSheet;
+$('#board').addEventListener('pointerdown', () => document.body.classList.contains('sheet-open') && closeSheet());
+
 function renderRole() {
   const m = me(), card = $('#roleCard');
   if (!m?.role) { card.classList.add('hidden'); return; }
@@ -411,6 +438,7 @@ function addMsg(msg) {
   box.appendChild(div);
   while (box.children.length > 250) box.firstChild.remove();
   box.scrollTop = box.scrollHeight;
+  if (msg.channel !== 'system' && !document.body.classList.contains('sheet-open')) { unread++; $('#chatBadge').textContent = unread > 99 ? '99+' : unread; }
 }
 
 // ---------- Đồng hồ ----------
