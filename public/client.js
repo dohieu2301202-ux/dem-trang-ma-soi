@@ -321,18 +321,31 @@ function pickerHTML(m) {
   if (vote) Object.values(S.votes || {}).forEach((t) => (counts[t] = (counts[t] || 0) + 1));
   else if (m.wolfVotes) Object.values(m.wolfVotes).forEach((t) => (counts[t] = (counts[t] || 0) + 1));
   const mine = vote ? S.votes?.[m.id] : m.action;
+  const seer = {}; (m.seerResults || []).forEach((r) => (seer[r.id] = r.wolf));
   const max = Math.max(0, ...Object.entries(counts).filter(([k]) => k !== 'skip').map(([, v]) => v));
   const items = list.map(({ p, i }) => {
     const c = counts[p.id] || 0;
     const voters = vote ? Object.entries(S.votes || {}).filter(([, t]) => t === p.id).map(([v]) => (S.players.find((x) => x.id === v) || {}).name).filter(Boolean) : [];
     return `<button class="pick ${mine === p.id ? 'on' : ''} ${c && c === max ? 'lead' : ''}" data-pick="${p.id}" title="${esc(voters.join(', '))}">
-      <span class="pick-av">${avatarSVG(p.avatar)}</span><span class="pick-name">${i + 1}. ${esc(p.name)}</span>${c ? `<span class="pick-n">${vote ? '🗳️' : '🐺'} ${c}</span>` : ''}</button>`;
+      <span class="pick-av">${avatarSVG(p.avatar)}</span><span class="pick-name">${i + 1}. ${esc(p.name)}</span>${p.id in seer ? `<span class="pick-mark">${seer[p.id] ? '🐺' : '✅'}</span>` : ''}${c ? `<span class="pick-n">${vote ? '🗳️' : '🐺'} ${c}</span>` : ''}</button>`;
   }).join('');
-  const skip = vote ? `<button class="pick skip ${mine === 'skip' ? 'on' : ''}" id="skipVote"><span class="pick-name">🤐 Bỏ phiếu trắng</span>${counts.skip ? `<span class="pick-n">${counts.skip}</span>` : ''}</button>` : '';
+  const skip = vote ? `<button class="pick skip ${mine === 'skip' ? 'on' : ''}" data-pick="skip"><span class="pick-name">🤐 Bỏ phiếu trắng</span>${counts.skip ? `<span class="pick-n">${counts.skip}</span>` : ''}</button>` : '';
   return `<div class="picker">${items}${skip}</div>`;
 }
 
 function act(target, kind) { SFX.play('click'); socket.emit('action', { target, kind }); }
+
+// Bấm chọn trong danh sách: danh sách vẽ lại mỗi khi có phiếu mới, nên ghi nhớ nút lúc chạm xuống
+// để cú chạm không bị mất nếu nút bị thay giữa chừng.
+let pickDown = null;
+const doPick = (id) => (id === 'skip' ? act(null, 'skip') : act(id));
+$('#actionBar').addEventListener('pointerdown', (e) => { const b = e.target.closest('[data-pick]'); pickDown = b ? { id: b.dataset.pick, x: e.clientX, y: e.clientY } : null; });
+$('#actionBar').addEventListener('pointerup', (e) => {
+  const d = pickDown; pickDown = null;
+  if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12) return;
+  const b = e.target.closest('[data-pick]');
+  if (!b || !b.isConnected || b.dataset.pick === d.id) doPick(d.id);
+});
 
 function renderAction() {
   const m = me(), mp = meP(), bar = $('#actionBar');
@@ -351,7 +364,7 @@ function renderAction() {
       if (S.hostId === m.id) h += `<button class="btn small" id="addBot">🤖 Thêm bot</button><button class="btn primary" id="startBtn" ${n < 4 ? 'disabled' : ''}>▶ Bắt đầu (${n})</button>`;
       else h += `<span class="muted">Đang chờ chủ phòng bắt đầu...</span>`;
       h += '</div>';
-      bar.innerHTML = h;
+      bar.innerHTML = h; bar._html = null;
       $('#copyLink').onclick = () => { navigator.clipboard?.writeText(link); toast('Đã sao chép: ' + link); };
       if ($('#addBot')) $('#addBot').onclick = () => socket.emit('addBot');
       if ($('#startBtn')) $('#startBtn').onclick = () => socket.emit('start');
@@ -380,7 +393,7 @@ function renderAction() {
       break;
     }
     case 'vote':
-      if (aliveMe) h = `<div class="hint">⚖️ Bạn nghi ai là <b>Ma Sói</b>? Chọn một người để treo cổ (đổi được trước khi hết giờ). ${S.votes[m.id] ? `Bạn đã bầu: <b>${S.votes[m.id] === 'skip' ? 'bỏ qua' : name(S.votes[m.id])}</b>` : ''}</div>`;
+      if (aliveMe) h = `<div class="hint">⚖️ Bạn nghi ai là <b>Ma Sói</b>? Chọn một người để treo cổ — đổi được trước khi hết giờ.</div>`;
       else h = `<div class="hint">👻 Bạn đã chết — chỉ có thể theo dõi cuộc bỏ phiếu.</div>`;
       break;
     case 'hunter':
@@ -393,13 +406,13 @@ function renderAction() {
     }
   }
   h += pickerHTML(m);
+  if (bar._html === h) return; // không đổi gì: giữ nguyên để không làm mất cú chạm
+  bar._html = h;
   bar.innerHTML = h;
-  bar.querySelectorAll('[data-pick]').forEach((b) => (b.onclick = () => act(b.dataset.pick)));
   const on = (id, fn) => $(id) && ($(id).onclick = fn);
   on('#healBtn', () => { act(null, 'heal'); SFX.play('magic'); });
   on('#witchDone', () => act(null, 'done'));
   on('#skipDay', () => act(null, 'skip'));
-  on('#skipVote', () => act(null, 'skip'));
   on('#againBtn', () => socket.emit('lobby'));
 }
 
