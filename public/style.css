@@ -221,6 +221,12 @@ body.view-grid #stage3d { display: none; }
 .scr-lynch { background: radial-gradient(circle at 50% 40%, rgba(255,240,170,.25), rgba(0,0,0,.55) 60%); animation: scrfade 1.8s ease-out forwards; }
 @keyframes scrfade { 0% { opacity: 0; } 20% { opacity: 1; } 100% { opacity: 0; } }
 
+/* ---------- Nhạc nền ---------- */
+.music-ctl { display: flex; align-items: center; gap: 4px; }
+.music-btn.off { opacity: .55; }
+.music-vol { width: 70px; padding: 0; accent-color: var(--gold); cursor: pointer; }
+.music-vol:disabled { opacity: .35; }
+
 /* ---------- Thoại ---------- */
 .tb-right { display: flex; gap: 8px; align-items: center; }
 .mic-btn { background: #5a4f80; box-shadow: 0 4px 0 #36305a; }
@@ -247,6 +253,7 @@ body.view-grid #stage3d { display: none; }
   #stage3d { min-height: 48vh; flex: none; }
   .view-hint { font-size: .7rem; }
   .voice-to { display: none; }
+  #topbar .music-vol { display: none; }
   .mic-btn, #deafBtn { padding: 6px 8px; font-size: .8rem; }
   .rule-roles { grid-template-columns: 1fr; }
 }

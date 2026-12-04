@@ -60,6 +60,18 @@ $('#codeInput').onkeydown = (e) => e.key === 'Enter' && $('#joinBtn').click();
 $('#howBtn').onclick = showRules;
 document.addEventListener('pointerdown', () => SFX.unlock(), { once: true });
 
+// ---------- Nhạc nền ----------
+const MOOD_OF = { lobby: 'lobby', reveal: 'night', night: 'night', witch: 'night', day: 'day', hunter: 'day', vote: 'vote', end: 'lobby' };
+Music.mood('lobby');
+document.addEventListener('pointerdown', () => Music.unlock());
+function renderMusic() {
+  document.querySelectorAll('.music-btn').forEach((b) => { b.classList.toggle('off', !Music.on); b.textContent = b.textContent.replace(/^🎵|^🔕/, Music.on ? '🎵' : '🔕'); });
+  document.querySelectorAll('.music-vol').forEach((r) => { r.value = Music.volume; r.disabled = !Music.on; });
+}
+document.querySelectorAll('.music-btn').forEach((b) => (b.onclick = () => { const on = Music.toggle(); toast(on ? '🎵 Đã bật nhạc nền' : '🔕 Đã tắt nhạc nền'); renderMusic(); }));
+document.querySelectorAll('.music-vol').forEach((r) => (r.oninput = () => { Music.setVolume(Number(r.value)); renderMusic(); }));
+renderMusic();
+
 socket.on('rooms', (list) => {
   $('#roomList').innerHTML = list.length ? list.map((r) => `<div class="room-item"><div><b>Phòng ${esc(r.code)}</b><div class="muted">Chủ phòng: ${esc(r.host)}</div></div><div class="room-count">👥 ${r.count}/${r.max || 25}</div><button class="btn small primary" data-code="${esc(r.code)}">Vào</button></div>`).join('') : '<div class="muted">Chưa có phòng công khai nào. Hãy tạo một phòng!</div>';
   $('#roomList').querySelectorAll('button').forEach((b) => (b.onclick = () => socket.emit('join', { name: getName(), avatar: myAvatar, code: b.dataset.code })));
@@ -173,7 +185,7 @@ document.querySelectorAll('.chan').forEach((b) => (b.onclick = () => {
   renderChatState(); renderVoice();
 }));
 
-function goHome() { Voice.stopAll(); sessionStorage.removeItem('token'); S = null; lastPhase = null; history.replaceState(null, '', location.pathname); show('home'); setSky('night'); SFX.ambient(null); closeOverlay(); }
+function goHome() { Voice.stopAll(); sessionStorage.removeItem('token'); S = null; lastPhase = null; history.replaceState(null, '', location.pathname); show('home'); setSky('night'); SFX.ambient(null); Music.mood('lobby'); closeOverlay(); }
 function show(id) { document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === id)); }
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 3000); }
 function setSky(k) { document.body.classList.toggle('night', k === 'night'); document.body.classList.toggle('day', k === 'day'); }
@@ -207,6 +219,7 @@ function render() {
 
 function onPhaseChange(phase) {
   lastPhase = phase;
+  Music.mood(MOOD_OF[phase] || 'lobby');
   if (phase === 'lobby') SFX.ambient(null);
   else if (['night', 'witch', 'reveal'].includes(phase)) SFX.ambient('night');
   else if (phase !== 'end') SFX.ambient('day');
