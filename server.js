@@ -81,7 +81,8 @@ const byId = (room, id) => room.players.find((p) => p.id === id);
 const isWolf = (p) => p.role === 'werewolf';
 
 function publicPlayer(room, p, viewer) {
-  const reveal = room.phase === 'end' || !p.alive || (viewer && (viewer.id === p.id || (isWolf(viewer) && isWolf(p))));
+  // Vai trò chỉ lộ khi hết ván; người chết cũng không lộ vai (trừ bản thân và đồng đội sói)
+  const reveal = room.phase === 'end' || (viewer && (viewer.id === p.id || (isWolf(viewer) && isWolf(p))));
   return { id: p.id, name: p.name, avatar: p.avatar, isBot: p.isBot, connected: p.connected, mic: !!p.mic && p.connected, alive: p.alive, role: reveal ? p.role : null, isHost: room.hostId === p.id };
 }
 
@@ -228,9 +229,8 @@ function killPlayers(room, ids, cause, next, from) {
     const p = byId(room, id);
     if (!p || !p.alive) continue;
     p.alive = false;
-    const r = ROLES[p.role];
     const how = { wolf: 'đã bị Ma Sói cắn chết đêm qua 🐺', poison: 'đã chết vì trúng độc đêm qua ☠️', night: 'được tìm thấy đã chết sáng nay', lynch: 'đã bị dân làng treo cổ', hunter: 'đã bị Thợ Săn bắn chết', leave: 'đã bỏ cuộc' }[how2] || 'đã chết';
-    sys(room, `💀 ${p.name} ${how}. Vai trò: ${r.icon} ${r.name}`, 'death');
+    sys(room, `💀 ${p.name} ${how}.`, 'death');
     anim(room, { kind: 'death', cause: how2, target: p.id, from: from || null });
     if (p.role === 'hunter' && cause !== 'leave') hunter = p;
   }
@@ -291,6 +291,7 @@ function finish(room, winner, extraIds) {
   room.phase = 'end'; room.winner = winner; room.endsAt = 0;
   const names = { village: '🏡 DÂN LÀNG chiến thắng!', wolves: '🐺 MA SÓI chiến thắng!', fool: '🤡 KẺ NGỐC chiến thắng!' };
   sys(room, names[winner], 'big');
+  sys(room, '📜 Lật bài: ' + room.players.filter((p) => p.role).map((p) => `${p.alive ? '' : '💀'}${p.name} — ${ROLES[p.role].icon} ${ROLES[p.role].name}`).join(' · '));
   const winners = room.players.filter((p) => (winner === 'fool' ? (extraIds || []).includes(p.id) : ROLES[p.role].team === winner)).map((p) => p.id);
   room.winnerIds = winners;
   fx(room, 'win', winners);
