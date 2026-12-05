@@ -132,20 +132,36 @@ const Voice = (() => {
     onChange();
   }
 
-  function ensureCtx() { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); }
+  function ensureCtx() { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state !== 'running') actx.resume().catch(() => {}); }
+
+  // iPhone: phải để phiên âm thanh ở chế độ "thu + phát", nếu không iOS cắt micro (dù đã cho phép)
+  function setSession(type) { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) {} }
+  // Phát lại tiếng người khác (iOS chặn tự phát nếu không nằm trong một cú chạm)
+  function resumeAudio() {
+    ensureCtx();
+    for (const p of peers.values()) if (p.audio && p.audio.srcObject && p.audio.paused) p.audio.play().catch(() => {});
+  }
 
   async function toggleMic() {
     if (!supported()) throw new Error('insecure');
-    if (!micStream) {
+    const dead = micTrack && micTrack.readyState === 'ended'; // iOS có thể ngắt micro khi chuyển app / có cuộc gọi
+    if (!micStream || dead) {
+      if (micStream) micStream.getTracks().forEach((t) => t.stop());
+      micStream = null; micTrack = null; myAnalyser = null;
+      setSession('play-and-record');
+      document.dispatchEvent(new Event('voice-mic'));
+      ensureCtx(); // tạo/mở AudioContext ngay trong cú chạm, trước khi chờ quyền micro
       micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
       micTrack = micStream.getAudioTracks()[0];
-      ensureCtx();
-      const src = actx.createMediaStreamSource(micStream); myAnalyser = actx.createAnalyser(); myAnalyser.fftSize = 512; src.connect(myAnalyser);
+      micTrack.onended = () => { micOn = false; sock && sock.emit('voice', { mic: false }); route(); };
+      try { const src = actx.createMediaStreamSource(micStream); myAnalyser = actx.createAnalyser(); myAnalyser.fftSize = 512; src.connect(myAnalyser); } catch (e) {}
+      micOn = false;
     }
     micOn = !micOn;
     micTrack.enabled = micOn;
     sock.emit('voice', { mic: micOn });
     route();
+    resumeAudio();
     return micOn;
   }
   function toggleDeaf() { deaf = !deaf; localStorage.setItem('deaf', deaf ? '1' : '0'); route(); return deaf; }
@@ -176,7 +192,8 @@ const Voice = (() => {
     init(socket) { sock = socket; socket.on('rtc', onSignal); },
     setIce(list) { if (list && list.length) ice = list; },
     setTeam(v) { team = !!v; route(); }, teamAvailable: () => teamOK(self()),
-    sync, toggleMic, toggleDeaf, stopAll, applySpeaking, targetLabel, supported,
+    sync, toggleMic, toggleDeaf, stopAll, applySpeaking, targetLabel, supported, resumeAudio,
+    get micUsed() { return !!micStream; },
     get peerStates() { return Object.fromEntries([...peers].map(([id, p]) => [id, p.pc.connectionState + (p.sender ? '/tx:' + !!p.sender.track : '')])); },
     get micOn() { return micOn; }, get deaf() { return deaf; },
     set onChange(f) { onChange = f; },

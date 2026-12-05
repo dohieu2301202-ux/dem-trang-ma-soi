@@ -70,11 +70,15 @@ function silentWav() {
   return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
 }
 function unlockAudio() {
-  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
-  if (!silentEl) { silentEl = new Audio(silentWav()); silentEl.loop = true; silentEl.setAttribute('playsinline', ''); }
-  if (silentEl.paused) silentEl.play().catch(() => {});
-  SFX.unlock(); Music.unlock();
+  // Khi đã dùng micro thì KHÔNG chuyển sang chế độ chỉ-phát nữa: iOS sẽ cắt micro
+  if (!Voice.micUsed) {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    if (!silentEl) { silentEl = new Audio(silentWav()); silentEl.loop = true; silentEl.setAttribute('playsinline', ''); }
+    if (silentEl.paused) silentEl.play().catch(() => {});
+  }
+  SFX.unlock(); Music.unlock(); Voice.resumeAudio();
 }
+document.addEventListener('voice-mic', () => { if (silentEl) { silentEl.pause(); silentEl.removeAttribute('src'); silentEl.load(); silentEl = null; } });
 ['pointerdown', 'touchend', 'click', 'keydown'].forEach((ev) => document.addEventListener(ev, unlockAudio, { capture: true, passive: true }));
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { SFX.unlock(); Music.unlock(); } });
 
@@ -183,9 +187,19 @@ function renderVoice() {
 Voice.onChange = renderVoice;
 $('#micBtn').onclick = async () => {
   SFX.unlock();
-  if (!Voice.supported()) return toast('Trình duyệt chặn mic vì trang không dùng HTTPS. Hãy vào bằng localhost hoặc link https (xem HUONG-DAN.md).');
-  try { const on = await Voice.toggleMic(); toast(on ? '🎙️ Đã bật mic' : '🔇 Đã tắt mic'); }
-  catch (e) { toast('Không mở được mic: hãy cho phép trình duyệt dùng micro.'); }
+  const inApp = /FBAN|FBAV|FB_IAB|Instagram|Zalo|Line\/|TikTok|Messenger/i.test(navigator.userAgent);
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  if (inApp) return toast('Trình duyệt trong Zalo/Facebook/Messenger không cho dùng mic. Bấm ⋯ rồi chọn "Mở bằng Safari/Chrome" để nói chuyện.');
+  if (!Voice.supported()) return toast(location.protocol !== 'https:' && location.hostname !== 'localhost' ? 'Trình duyệt chặn mic vì trang không dùng HTTPS.' : 'Trình duyệt này không hỗ trợ mic. Hãy mở bằng Safari hoặc Chrome.');
+  try { const on = await Voice.toggleMic(); toast(on ? `🎙️ Đã bật mic — đang nói với: ${Voice.targetLabel()}` : '🔇 Đã tắt mic'); }
+  catch (e) {
+    console.warn('mic', e);
+    const n = e && e.name;
+    if (n === 'NotAllowedError') toast(ios ? 'Mic bị chặn. Vào Cài đặt › Safari › Micrô (hoặc nút "aA" trên thanh địa chỉ › Cài đặt trang web) và chọn Cho phép, rồi tải lại trang.' : 'Mic bị chặn: bấm biểu tượng ổ khóa cạnh địa chỉ web và cho phép Micro.');
+    else if (n === 'NotFoundError') toast('Không tìm thấy micro trên máy.');
+    else if (n === 'NotReadableError' || n === 'AbortError') toast('Micro đang bị ứng dụng khác dùng (cuộc gọi, ghi âm...). Tắt ứng dụng đó rồi thử lại.');
+    else toast('Không mở được mic: ' + (n || e));
+  }
   renderVoice();
 };
 $('#deafBtn').onclick = () => { const d = Voice.toggleDeaf(); toast(d ? '🔈 Đã tắt loa — bạn không nghe người khác' : '🎧 Đã bật loa'); renderVoice(); };
